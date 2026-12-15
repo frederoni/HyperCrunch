@@ -1,7 +1,7 @@
-# make install puts HyperCrunch.app in ~/Applications, where Spotlight finds it (macOS only).
-# Install somewhere else with: make install APPDIR=/Applications
+# make install puts HyperCrunch.app in /Applications, where Spotlight finds it (macOS only).
+# Install for your user only with: make install APPDIR=$HOME/Applications
 
-APPDIR ?= $(HOME)/Applications
+APPDIR ?= /Applications
 APP := $(APPDIR)/HyperCrunch.app
 
 .PHONY: build run test install uninstall
