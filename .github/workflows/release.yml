@@ -1,0 +1,60 @@
+name: Release
+
+# Push a tag like v0.1.0 to build the executables and attach them to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-latest
+          - name: windows-x86_64
+            os: windows-latest
+          - name: macos-universal
+            os: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release
+          tar -czf hypercrunch-${{ github.ref_name }}-${{ matrix.name }}.tar.gz -C target/release hypercrunch
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cargo build --release
+          Compress-Archive -Path target/release/hypercrunch.exe -DestinationPath hypercrunch-${{ github.ref_name }}-${{ matrix.name }}.zip
+
+      # One binary for Apple silicon and Intel.
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cargo build --release --target aarch64-apple-darwin --target x86_64-apple-darwin
+          lipo -create -output hypercrunch \
+            target/aarch64-apple-darwin/release/hypercrunch \
+            target/x86_64-apple-darwin/release/hypercrunch
+          zip hypercrunch-${{ github.ref_name }}-${{ matrix.name }}.zip hypercrunch
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: hypercrunch-*
+          generate_release_notes: true
