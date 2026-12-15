@@ -11,7 +11,11 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_title("HyperCrunch")
             .with_inner_size([460.0, 560.0])
-            .with_min_inner_size([280.0, 200.0]),
+            .with_min_inner_size([280.0, 200.0])
+            .with_icon(
+                eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
+                    .expect("assets/icon.png is a valid PNG"),
+            ),
         ..Default::default()
     };
     eframe::run_native("HyperCrunch", options, Box::new(|_cc| Ok(Box::new(App::default()))))
