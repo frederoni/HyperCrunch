@@ -51,7 +51,7 @@ On Linux, install the windowing libraries first:
 sudo apt-get install libxkbcommon-dev libwayland-dev
 ```
 
-On macOS, `make install` builds the app and puts `HyperCrunch.app` in `~/Applications`, where Spotlight finds it. `make uninstall` removes it.
+On macOS, `make install` builds the app and puts `HyperCrunch.app` in `/Applications`, where Spotlight finds it. `make uninstall` removes it.
 
 Run the tests with `cargo test`.
 
