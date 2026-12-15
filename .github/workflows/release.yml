@@ -8,9 +8,23 @@ on:
 permissions:
   contents: write
 
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ github.ref_name }}
+
 jobs:
+  # Creates the release once, so the notes are written once. The builds then add their files.
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the release
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag
+
   build:
     name: ${{ matrix.name }}
+    needs: release
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -23,7 +37,7 @@ jobs:
           - name: macos-universal
             os: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
@@ -54,7 +68,6 @@ jobs:
             target/x86_64-apple-darwin/release/hypercrunch
           zip hypercrunch-${{ github.ref_name }}-${{ matrix.name }}.zip hypercrunch
 
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: hypercrunch-*
-          generate_release_notes: true
+      - name: Upload to the release
+        shell: bash
+        run: gh release upload "$TAG" hypercrunch-* --repo "$GITHUB_REPOSITORY" --clobber
